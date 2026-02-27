@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transformer Inspection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden">
+        <div class="bg-indigo-600 p-6 text-center">
+            <h1 class="text-2xl font-bold text-white">ตรวจเช็คหม้อแปลงไฟฟ้า</h1>
+            <p class="text-indigo-100 text-sm">ระบบบันทึกผลการตรวจสอบหน้างาน</p>
+        </div>
+
+        <form id="inspectionForm" class="p-8 space-y-5">
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">หมายเลขหม้อแปลง</label>
+                <input type="text" name="transformerId" required class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-400 outline-none transition">
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">ผลการตรวจสอบ</label>
+                <select name="result" class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-400 outline-none">
+                    <option value="ปกติ">ปกติ (Normal)</option>
+                    <option value="ควรแก้ไข">ควรแก้ไข (Needs Attention)</option>
+                    <option value="ชำรุด">ชำรุด (Defective)</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">พิกัด (kVA)</label>
+                <input type="number" name="rating" placeholder="เช่น 50, 100, 250" class="w-full px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-400 outline-none">
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">รูปถ่ายหน้างาน</label>
+                <input type="file" name="image" accept="image/*" required class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+            </div>
+
+            <button type="submit" id="submitBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition duration-300 shadow-lg">
+                บันทึกข้อมูล
+            </button>
+        </form>
+
+        <div id="loading" class="hidden p-6 text-center text-indigo-600 font-semibold">
+            กำลังอัปโหลด... กรุณารอสักครู่
+        </div>
+    </div>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwMvxv119eL0CQ3IWlzdBFTM8MCpL2YMDguhUayUlfExvGe14x_LAYToQ6Aa2jbpmHcJQ/exec";
+
+        document.getElementById('inspectionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const loading = document.getElementById('loading');
+            
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+            loading.classList.remove('hidden');
+
+            const file = this.image.files[0];
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                const payload = {
+                    transformerId: document.querySelector('[name="transformerId"]').value,
+                    result: document.querySelector('[name="result"]').value,
+                    rating: document.querySelector('[name="rating"]').value,
+                    image: e.target.result.split(',')[1],
+                    mimeType: file.type,
+                    fileName: file.name
+                };
+
+                fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors', // สำคัญสำหรับ Apps Script Web App
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                }).then(() => {
+                    alert('บันทึกข้อมูลเรียบร้อยแล้ว!');
+                    location.reload();
+                });
+            };
+            reader.readAsDataURL(file);
+        });
+    </script>
+</body>
+</html>
